@@ -26,6 +26,15 @@ void main() {
     expect((origin.dy - grid.dy) % 20, closeTo(0, 1e-6));
     expect(view.plot.contains(view.project(0, 0)), isTrue);
   });
+  test('short bitmaps and paths with a zero axis remain centered', () {
+    const size = Size(260, 260);
+    for (final height in [0.0, .25]) {
+      final view = ToolpathViewport(
+          GcodeBounds(minX: 0, maxX: .5, minY: 0, maxY: height), size);
+      expect(view.scale, 200);
+      expect(view.plot.center, const Offset(130, 130));
+    }
+  });
   test('default style provides value parameters without mutable Paint', () {
     const style = GcodeStyle();
     expect(style.linearMove.width, 2.5);

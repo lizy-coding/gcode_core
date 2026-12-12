@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/gcode_command.dart';
 import '../parser/gcode_parse_result.dart';

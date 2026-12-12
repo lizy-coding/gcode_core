@@ -25,3 +25,7 @@ export 'src/widgets/gcode_canvas.dart';
 export 'src/widgets/playback_controls.dart';
 
 export 'src/rendering/gpu_toolpath_layer.dart' show GcodeRenderStats;
+
+export 'gcode_spatial.dart';
+export 'src/services/spatial_projection.dart';
+export 'src/data/readers/bounded_gcode_reader.dart';

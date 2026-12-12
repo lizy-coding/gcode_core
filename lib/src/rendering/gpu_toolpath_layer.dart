@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_gpu/gpu.dart' as gpu;
 
 import '../core/gcode_bounds.dart';
@@ -93,13 +93,20 @@ class _GpuToolpathLayerState extends State<GpuToolpathLayer> {
   @override
   void didUpdateWidget(covariant GpuToolpathLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.segments, widget.segments)) _presented = false;
+    if (!identical(oldWidget.segments, widget.segments)) {
+      _presented = false;
+      if (error != null) {
+        error = null;
+        _initialize();
+      }
+    }
   }
 
   Future<void> _initialize() async {
     try {
       final library = await gpu.ShaderLibrary.fromAsset(
           'packages/gcode_core/shaders/toolpath.shaderbundle');
+      if (!mounted) return;
       if (library == null) throw StateError('Invalid toolpath shader bundle');
       final pipeline = gpu.gpuContext.createRenderPipeline(
           library['ToolpathVertex']!, library['ToolpathFragment']!);
@@ -109,9 +116,8 @@ class _GpuToolpathLayerState extends State<GpuToolpathLayer> {
           ? null
           : gpu.gpuContext.createRenderPipeline(
               library['BitmapVertex']!, library['BitmapFragment']!);
-      if (mounted)
-        setState(() => resources =
-            _GpuResources(pipeline, guides, bitmapPipeline, widget));
+      setState(() => resources =
+          _GpuResources(pipeline, guides, bitmapPipeline, widget));
     } catch (e) {
       debugPrint('GCODE_GPU_INIT_FAILED $e');
       if (mounted) {
@@ -121,19 +127,25 @@ class _GpuToolpathLayerState extends State<GpuToolpathLayer> {
     }
   }
 
-  void _failed(Object failure) {
-    if (error != null) return;
-    debugPrint('GCODE_GPU_RENDER_FAILED $failure');
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        resources?.clear();
-        setState(() {
-          resources = null;
-          error = failure;
-        });
-        widget.onError?.call(failure);
+  void _failed(_GpuResources submittedResources,
+      List<ToolpathSegment> submittedSegments, Object failure) {
+    final binding = WidgetsBinding.instance;
+    binding.addPostFrameCallback((_) {
+      if (!mounted ||
+          error != null ||
+          !identical(resources, submittedResources) ||
+          !identical(widget.segments, submittedSegments)) {
+        return;
       }
+      debugPrint('GCODE_GPU_RENDER_FAILED $failure');
+      submittedResources.clear();
+      setState(() {
+        resources = null;
+        error = failure;
+      });
+      widget.onError?.call(failure);
     });
+    binding.ensureVisualUpdate();
   }
 
   void _ready() {
@@ -164,9 +176,15 @@ class _GpuToolpathLayerState extends State<GpuToolpathLayer> {
     }
     if (resources == null)
       return const Center(child: CircularProgressIndicator());
+    final activeResources = resources!;
+    final segments = widget.segments;
     return CustomPaint(
-        painter: _GpuImageCompositor(resources!, widget,
-            MediaQuery.devicePixelRatioOf(context), _failed, _ready));
+        painter: _GpuImageCompositor(
+            activeResources,
+            widget,
+            MediaQuery.devicePixelRatioOf(context),
+            (failure) => _failed(activeResources, segments, failure),
+            _ready));
   }
 }
 
@@ -575,7 +593,9 @@ class _GpuImageCompositor extends CustomPainter {
       final head = _drawForeground(pass, uniforms, size);
       _drawGuides(pass, uniforms, size, 1, head);
       frame.present(command);
-      command.submit();
+      command.submit(completionCallback: (success) {
+        if (!success) failed(StateError('GPU command execution failed'));
+      });
       final ui.Image image = resources.surface!.currentImage!;
       try {
         canvas.drawImageRect(

@@ -2,6 +2,10 @@
 
 Development uses Flutter 3.50.0 stable (Dart 3.14.0), pinned in `.fvmrc` and CI.
 
+The current source requires Dart 3.13 or later. Import
+`package:material_ui/material_ui.dart` in hosts that use the package's Material
+widgets, so the host's `MaterialApp`, `Theme`, and controls use the same library.
+
 ![example](https://github.com/lizy-coding/gcode_core/blob/master/gcode_print.gif)
 
 G-code parsing, streaming toolpath construction, playback UI, and Flutter GPU
@@ -337,3 +341,18 @@ The host can apply a playback multiplier to elapsed time. A timeline with
 zero total seconds can be displayed directly at progress 1. The timed canvas
 derives durations from the speed configuration. The existing mixed canvas
 continues to use operation weights.
+
+## Experimental XYZ model (0.4.0)
+
+`package:gcode_core/gcode_spatial.dart` exposes the pure Dart
+`SpatialProgramParser`, immutable spatial segments and distance-based lookup.
+It supports G0/G1, G20/G21, G90/G91, modal coordinates and M2/M30. Unsupported
+blocks stop at the trusted prefix and return an incomplete diagnostic; this is
+not a general CNC interpreter or the BSL timing model. Default limits are
+1 MiB characters, 10,000 lines and 5,000 motion segments.
+
+The main entrypoint additionally exports `SpatialProjection` for aligned XY
+rendering (including pure Z segments), and `readBoundedGcodeFile` /
+`readBoundedGcodeBytes` for UTF-8 inputs limited by actual byte count (1 MiB).
+Flutter Forge owns teaching samples, page composition and playback controllers;
+these APIs do not introduce a spatial GPU renderer or expand platform support.

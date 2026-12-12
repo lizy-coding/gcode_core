@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/gcode_bounds.dart';
 import '../core/gcode_style.dart';
 import '../models/exposure_bitmap.dart';

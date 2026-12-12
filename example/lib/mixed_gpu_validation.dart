@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:gcode_core/gcode_core.dart';
@@ -29,6 +29,7 @@ class _ValidationState extends State<_Validation> {
   );
   GcodeRenderStats stats = GcodeRenderStats();
   MachiningPreview? scene;
+  PreviewTimeline? timeline;
   ExposureBitmap? bitmap;
   double progress = 0;
   double width = 640;
@@ -84,11 +85,16 @@ class _ValidationState extends State<_Validation> {
     monitor.check();
   }
 
-  Future<void> _scene({MachiningPreview? mixed, ExposureBitmap? image}) async {
+  Future<void> _scene({
+    MachiningPreview? mixed,
+    ExposureBitmap? image,
+    PreviewTimeline? timed,
+  }) async {
     monitor.beginScene();
     setState(() {
       stats = GcodeRenderStats();
       scene = mixed;
+      timeline = timed;
       bitmap = image;
       progress = 0;
     });
@@ -168,6 +174,30 @@ class _ValidationState extends State<_Validation> {
       await _seek(1);
       await _capture('bitmap-full');
 
+      final strip = ExposureBitmap(
+        width: 16,
+        height: 4,
+        samples: Uint8List.fromList([
+          for (var row = 0; row < 4; row++)
+            for (var column = 0; column < 16; column++) 96 + column * 10,
+        ]),
+        origin: const Offset(2, 7),
+        columnStep: const Offset(.4, 0),
+        rowStep: const Offset(0, -.4),
+      );
+      for (final standalone in [true, false]) {
+        final name = standalone ? 'strip-bitmap' : 'strip-mixed';
+        if (standalone) {
+          await _scene(image: strip);
+        } else {
+          await _scene(mixed: buildMixedPreviewSample(strip));
+          await _seek(5 / 11); // Five vectors before the four bitmap rows.
+        }
+        await _capture('$name-before');
+        await _seek(standalone ? 1 : 9 / 11);
+        await _capture('$name-full');
+      }
+
       await _scene(mixed: mixed);
       final mixedReady = _stats();
       await _seek(.25);
@@ -183,6 +213,10 @@ class _ValidationState extends State<_Validation> {
       await _seek(.25);
       await _capture('mixed-rewind');
       final mixedAfterSeek = _stats();
+
+      await _scene(timed: PreviewTimeline(MachiningPreview(mixed.operations)));
+      await _seek(1);
+      await _capture('timed-full');
 
       await _scene(image: _bitmap(4096, 4096, reverse: true));
       final largeReady = _stats();
@@ -222,9 +256,8 @@ class _ValidationState extends State<_Validation> {
         'control': control,
         'stress': stress,
       };
-      await File(
-        '${output.path}/metrics.json',
-      ).writeAsString(const JsonEncoder.withIndent('  ').convert(data));
+      await File('${output.path}/metrics.json')
+          .writeAsString(const JsonEncoder.withIndent('  ').convert(data));
       stdout.writeln('MIXED_GPU_VALIDATION_COMPLETE ${output.path}');
       exit(0);
     } catch (error, stack) {
@@ -241,7 +274,15 @@ class _ValidationState extends State<_Validation> {
         child: SizedBox(
           width: width,
           height: 480,
-          child: scene != null
+          child: timeline != null
+              ? GcodeCanvas.timed(
+                  timeline: timeline!,
+                  progress: progress,
+                  stats: stats,
+                  onReady: monitor.presented,
+                  onError: monitor.failed,
+                )
+              : scene != null
               ? GcodeCanvas.mixed(
                   preview: scene!,
                   progress: progress,

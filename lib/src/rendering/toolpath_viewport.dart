@@ -6,11 +6,12 @@ import '../models/toolpath_segment.dart';
 /// One coordinate transform for paths, grid and moving markers.
 class ToolpathViewport {
   ToolpathViewport(this.bounds, Size size) {
-    final x = math.max(bounds.maxX - bounds.minX, 1.0);
-    final y = math.max(bounds.maxY - bounds.minY, 1.0);
-    scale = math.min((size.width - 60) / x, (size.height - 60) / y);
-    offset = Offset(30 + (size.width - 60 - x * scale) / 2,
-        30 + (size.height - 60 - y * scale) / 2);
+    final width = bounds.maxX - bounds.minX;
+    final height = bounds.maxY - bounds.minY;
+    scale = math.min((size.width - 60) / math.max(width, 1.0),
+        (size.height - 60) / math.max(height, 1.0));
+    offset = Offset(
+        (size.width - width * scale) / 2, (size.height - height * scale) / 2);
   }
   final GcodeBounds bounds;
   late final double scale;
