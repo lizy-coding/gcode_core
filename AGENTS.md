@@ -3,7 +3,10 @@
 ## Repository purpose
 
 `gcode_core` parses a deliberately small G-code subset, builds two-dimensional
-toolpaths, and renders them through Flutter GPU. The package is GPU-only; do not
+toolpaths, and renders them through Flutter GPU. The optional pure Dart
+`gcode_spatial.dart` entrypoint interprets a bounded experimental XYZ linear
+subset; `SpatialProjection` adapts it for XY rendering without losing pure-Z
+playback intervals. This does not expand native renderer platform support. The package is GPU-only; do not
 silently introduce a second renderer or claim a platform is supported from a
 successful cross-compile alone.
 

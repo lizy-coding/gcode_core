@@ -16,13 +16,17 @@
     "resolution_blocker": "none"
   },
   "entrypoints": [
-    "lib/gcode_core.dart"
+    "lib/gcode_core.dart",
+    "lib/gcode_spatial.dart"
   ],
   "owns": [
     "gcode_parsing",
     "line_reading",
     "toolpath_building",
-    "flutter_visualization_widgets"
+    "flutter_visualization_widgets",
+    "experimental_xyz_linear_motion",
+    "bounded_utf8_source_reads",
+    "spatial_xy_projection"
   ],
   "depends": [
     "flutter_sdk"

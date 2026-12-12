@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — 2026-12-12
+
+- Extract bounded experimental XYZ linear-motion parsing, spatial distance playback and XY projection from Flutter Forge.
+- Add bounded UTF-8 file/stream reads that cancel on overflow and propagate failures.
+- Recover GPU rendering after input replacement and ignore stale GPU failure callbacks.
+- Center degenerate toolpaths correctly.
+- Migrate reusable Material widgets to material_ui; require Dart 3.13+.
+- Platform support is unchanged; this release does not establish new native GPU acceptance.
+
 ## 0.3.0 — 2026-11-21
 
 - Add GPU exposure-bitmap and mixed toolpath previews with a shared playback timeline.
